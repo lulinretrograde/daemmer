@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dämmer</title>
+    <link rel="stylesheet" href="../../shared/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1 id="host"></h1>
+        <p id="message" class="secondary" role="status"></p>
+      </div>
+      <input id="switch" class="switch" type="checkbox" role="switch" aria-labelledby="host" />
+    </header>
+
+    <section id="colors" aria-label="Colors of this page">
+      <div id="capsules"></div>
+      <div id="picker" hidden></div>
+      <div class="hint">
+        <p class="secondary">Click a color to change it.</p>
+        <button id="more" class="link" hidden></button>
+      </div>
+    </section>
+
+    <section id="sliders"></section>
+    <section id="actions" class="stack" hidden></section>
+    <section id="trouble" class="stack" hidden></section>
+
+    <footer>
+      <button id="wrong" class="button" aria-expanded="false" aria-controls="trouble">Looks wrong</button>
+      <button id="settings" class="button">Settings</button>
+    </footer>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

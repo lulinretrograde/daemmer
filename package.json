@@ -1,0 +1,23 @@
+{
+  "name": "daemmer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "wxt prepare && tsc --noEmit",
+    "test": "vitest run",
+    "test:pages": "wxt build --mode e2e && playwright test",
+    "tells": "node tells.mjs entrypoints engine shared README.md",
+    "check": "npm run typecheck && npm test && npm run tells && npm run test:pages"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2",
+    "wxt": "0.21.5"
+  }
+}

@@ -1,0 +1,114 @@
+body {
+  width: 324px;
+  padding: 20px;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+header > div {
+  min-width: 0;
+}
+h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#colors {
+  margin-top: 20px;
+}
+#capsules {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.capsule {
+  display: flex;
+  flex-direction: column;
+  height: 96px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: var(--button);
+  cursor: pointer;
+}
+.capsule[aria-expanded='true'] {
+  outline: 3px solid var(--text);
+  outline-offset: 1px;
+}
+.capsule span {
+  width: 100%;
+  transition: background-color 0.25s;
+}
+.capsule .original {
+  height: 36px;
+}
+.capsule .dark {
+  flex: 1;
+}
+.capsule:disabled {
+  cursor: default;
+}
+
+.hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+#picker {
+  margin-top: 12px;
+}
+.picker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+.picker-row input {
+  width: 110px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--button);
+}
+.picker-row input:user-invalid {
+  outline: 2px solid var(--text);
+}
+
+#sliders {
+  margin-top: 14px;
+}
+.stack {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+.stack .button {
+  text-align: start;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+footer :only-child,
+footer [hidden] + .button {
+  margin-left: auto;
+}

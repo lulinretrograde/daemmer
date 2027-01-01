@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Web app</title><style>body{margin:0;padding:24px;background:#fafafa;color:#202124;font:16px sans-serif}</style></head><body><div id="app"></div><script>
+const style=document.head.appendChild(document.createElement('style'));
+const app=document.getElementById('app');
+setTimeout(()=>{style.sheet.insertRule('.late{background:#fff;color:#333;padding:16px;border:1px solid #ddd}');app.innerHTML='<p class="late">Added with insertRule</p>'},150);
+customElements.define('x-card',class extends HTMLElement{constructor(){super();const r=this.attachShadow({mode:this.hasAttribute('closed')?'closed':'open'});const s=new CSSStyleSheet();s.replaceSync(':host{display:block;margin:12px 0}div{background:#fff;color:#111;padding:16px}');r.adoptedStyleSheets=[s];r.innerHTML='<div>Shadow content</div>'}});
+setTimeout(()=>{app.insertAdjacentHTML('beforeend','<x-card></x-card><x-card closed></x-card>');const s=new CSSStyleSheet();s.replaceSync('.adopted{background:#f1f3f4;color:#222;padding:16px}');document.adoptedStyleSheets=[s];app.insertAdjacentHTML('beforeend','<p class="adopted">Adopted</p><p style="background:white;color:black;padding:16px">Inline later</p>')},300);
+</script></body></html>

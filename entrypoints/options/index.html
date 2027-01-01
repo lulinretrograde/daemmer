@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dämmer settings</title>
+    <meta name="manifest.open_in_tab" content="true" />
+    <link rel="stylesheet" href="../../shared/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Dämmer settings</h1>
+
+      <section>
+        <fieldset id="mode">
+          <legend>When to darken websites</legend>
+          <label><input type="radio" name="mode" value="system" /> When the system is dark</label>
+          <label><input type="radio" name="mode" value="on" /> Always</label>
+          <label><input type="radio" name="mode" value="off" /> Only where I turn it on</label>
+        </fieldset>
+      </section>
+
+      <section id="theme">
+        <h2>Colors on all websites</h2>
+      </section>
+
+      <section>
+        <h2>Websites with their own settings</h2>
+        <p id="no-sites" class="secondary">None yet. Changes you make in the popup appear here.</p>
+        <ul id="sites"></ul>
+      </section>
+
+      <section>
+        <h2>Website access</h2>
+        <p id="access" class="secondary"></p>
+        <div class="row">
+          <button id="allow-all" class="button">Allow on all websites</button>
+          <button id="remove-access" class="button">Remove access</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Shortcuts</h2>
+        <dl id="shortcuts"></dl>
+        <button id="change-shortcuts" class="button">Change shortcuts in Chrome</button>
+      </section>
+
+      <section>
+        <h2>Backup</h2>
+        <div class="row">
+          <button id="export" class="button">Export settings</button>
+          <button id="import" class="button">Import settings</button>
+          <input id="file" type="file" accept="application/json,.json" hidden />
+        </div>
+        <p id="backup-message" class="secondary" role="status"></p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
