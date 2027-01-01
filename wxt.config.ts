@@ -3,6 +3,9 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   targetBrowsers: ['chrome'],
   manifestVersion: 3,
+  outDir: 'dist',
+  outDirTemplate: 'daemmer{{modeSuffix}}',
+  zip: { artifactTemplate: 'daemmer-{{version}}.zip' },
   imports: false,
   manifest: {
     name: 'Dämmer',

@@ -4,14 +4,16 @@ A Chrome extension that displays websites in dark colors, shows you the colors o
 
 ## Install
 
-Needs Node 22 and Chrome 131 or newer.
+Needs Chrome 131 or newer.
 
-```sh
-npm ci
-npm run build
-```
+1. Download `daemmer-0.1.0.zip` from the [latest release](https://github.com/lulinretrograde/daemmer/releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on developer mode.
+3. Click "Load unpacked" and select the unzipped folder. Keep the folder, because Chrome loads Dämmer from there.
+4. Open a website, click the Dämmer icon and allow access.
 
-Open `chrome://extensions`, turn on developer mode, choose "Load unpacked" and select `.output/chrome-mv3`. Then open a website, click the moon and allow access.
+## Build it yourself
+
+Needs Node 22 or newer. Run `npm ci` and `npm run build`, then load the folder `dist/daemmer` as described above.
 
 ## Work on it
 

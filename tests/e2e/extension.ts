@@ -29,7 +29,7 @@ export const test = base.extend<Fixtures, Shared>({
         response.writeHead(body ? 200 : 404, { 'content-type': TYPES[extname(name)] ?? 'text/plain' });
         response.end(content);
       }).listen(PORT);
-      const path = join(import.meta.dirname, '../../.output/chrome-mv3-e2e');
+      const path = join(import.meta.dirname, '../../dist/daemmer-e2e');
       const context = await chromium.launchPersistentContext('', {
         ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chromium' }),
         colorScheme: 'light',

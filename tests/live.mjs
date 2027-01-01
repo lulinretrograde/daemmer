@@ -11,7 +11,7 @@ const PAGES = {
   dark: ['https://store.steampowered.com/', 'https://www.spotify.com/de/', 'https://linear.app/'],
 };
 const OUT = new URL('./live-results/', import.meta.url).pathname;
-const extension = new URL('../.output/chrome-mv3-e2e', import.meta.url).pathname;
+const extension = new URL('../dist/daemmer-e2e', import.meta.url).pathname;
 const only = process.argv[2];
 const jobs = Object.entries(PAGES).flatMap(([group, urls]) => urls.map((url) => ({ group, url }))).filter(({ url }) => !only || url.includes(only));
 
