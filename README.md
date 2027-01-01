@@ -17,4 +17,4 @@ Open `chrome://extensions`, turn on developer mode, choose "Load unpacked" and s
 
 `npm run dev` starts Chrome with the extension and reloads it after each change. `npm run check` runs the type check, all tests and the text check. `node tests/live.mjs` tries 20 real websites and saves screenshots to `tests/live-results`.
 
-The font M PLUS Rounded 1c is licensed under the SIL Open Font License, see `assets/fonts/LICENSE.txt`.
+Dämmer is available under the MIT License, see `LICENSE`. The font M PLUS Rounded 1c is licensed under the SIL Open Font License, see `assets/fonts/LICENSE.txt`.
