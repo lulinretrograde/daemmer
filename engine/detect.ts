@@ -4,8 +4,10 @@ const GRID = 4;
 const DARK = 0.42;
 
 const backgroundOf = (element: Element) => {
-  const color = parseColor(getComputedStyle(element).backgroundColor);
-  return color && color.a > 0.5 ? rgbToOklch(color).l : null;
+  const { backgroundColor, opacity } = getComputedStyle(element);
+  const color = parseColor(backgroundColor);
+  // The half-transparent layer behind a dialog says nothing about the page.
+  return color && color.a * Number(opacity) > 0.9 ? rgbToOklch(color).l : null;
 };
 
 /** Must run while none of our own styles apply. */

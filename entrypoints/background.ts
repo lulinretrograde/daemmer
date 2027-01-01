@@ -34,8 +34,11 @@ export default defineBackground(() => {
 async function registerScripts(): Promise<string[]> {
   return navigator.locks.request('scripts', async () => {
     const { origins = [] } = await browser.permissions.getAll();
-    await browser.scripting.unregisterContentScripts();
-    if (origins.length === 0) return origins;
+    const registered = await browser.scripting.getRegisteredContentScripts();
+    if (origins.length === 0) {
+      if (registered.length > 0) await browser.scripting.unregisterContentScripts();
+      return origins;
+    }
     const { sites } = await loadSettings();
     const withoutHook = Object.keys(sites).filter((host) => sites[host]!.skipPageHook).map(originFor);
     const shared = {
@@ -45,13 +48,28 @@ async function registerScripts(): Promise<string[]> {
       runAt: 'document_start',
       persistAcrossSessions: true,
     } as const;
-    await browser.scripting.registerContentScripts([
+    const scripts = [
       { ...shared, id: 'engine', js: [ENGINE] },
-      { ...shared, id: 'page-hook', js: [PAGE_HOOK], world: 'MAIN', excludeMatches: withoutHook },
-    ]);
+      { ...shared, id: 'page-hook', js: [PAGE_HOOK], world: 'MAIN' as const, excludeMatches: withoutHook },
+    ];
+    // Removing and adding them again would leave a gap in which a loading page gets no engine.
+    if (registered.length === 0) await browser.scripting.registerContentScripts(scripts);
+    else if (!scripts.every((script) => isSameScript(script, registered.find(({ id }) => id === script.id)))) {
+      await browser.scripting.updateContentScripts(scripts);
+    }
     return origins;
   });
 }
+
+interface ScriptTargets {
+  matches?: readonly string[];
+  excludeMatches?: readonly string[];
+}
+
+const isSameScript = (one: ScriptTargets, two: ScriptTargets | undefined) => {
+  const key = ({ matches = [], excludeMatches = [] }: ScriptTargets) => JSON.stringify([[...matches].sort(), [...excludeMatches].sort()]);
+  return two !== undefined && key(one) === key(two);
+};
 
 /** Registered scripts only run in pages that load from now on, so open tabs are started by hand. */
 async function registerAndStart(): Promise<void> {

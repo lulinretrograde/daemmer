@@ -5,7 +5,7 @@ import { test as base, chromium, type BrowserContext, type Page, type Worker } f
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml' };
 /** Each parallel worker has its own server. */
-const PORT = 4173 + Number(process.env.TEST_PARALLEL_INDEX ?? 0);
+const PORT = Number(process.env.TEST_PORT ?? 4173) + Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 export const address = (page: string) => `http://localhost:${PORT}/${page}`;
 
 interface Fixtures {
@@ -36,9 +36,9 @@ export const test = base.extend<Fixtures, Shared>({
         args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`],
       });
       const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-      await worker.evaluate(async () => {
-        while ((await chrome.scripting.getRegisteredContentScripts()).length < 2) await new Promise((done) => setTimeout(done, 50));
-      });
+      // Older versions hand out the worker before its APIs exist, so the waiting happens out here.
+      const isReady = () => worker.evaluate(async () => ((await globalThis.chrome?.scripting?.getRegisteredContentScripts()) ?? []).length === 2);
+      while (!(await isReady())) await new Promise((done) => setTimeout(done, 50));
       await use({ context, worker, id: new URL(worker.url()).host });
       await context.close();
       server.close();

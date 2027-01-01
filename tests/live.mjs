@@ -91,23 +91,34 @@ for (const { page, ...entry } of visits) {
   try {
     await page.bringToFront();
     const before = await page.evaluate(measure);
-    await page.evaluate(() => {
-      window.longTasks = [];
-      new PerformanceObserver((list) => window.longTasks.push(...list.getEntries().map((e) => Math.round(e.duration)))).observe({ type: 'longtask' });
-    });
+    // The page's own long task list leaves out the work of extensions, so Chrome's counters are used.
+    const session = await context.newCDPSession(page);
+    await session.send('Performance.enable');
+    const taskTime = async () => (await session.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value * 1000;
+    const start = await taskTime();
+    await page.waitForTimeout(700);
+    const idle = (await taskTime()) - start;
+    const switched = await taskTime();
     await setMode('on');
-    await page.waitForTimeout(1200);
-    const after = await page.evaluate(measure);
-    const tasks = await page.evaluate(() => window.longTasks);
+    await page.waitForTimeout(700);
+    const work = Math.max(0, Math.round((await taskTime()) - switched - idle));
+    const after = { texts: 0, weak: [], bright: [] };
+    for (const frame of page.frames()) {
+      const part = await Promise.race([frame.evaluate(measure), new Promise((done) => setTimeout(done, 1500, null))]).catch(() => null);
+      if (!part) continue;
+      after.texts += part.texts;
+      after.weak.push(...part.weak);
+      after.bright.push(...part.bright);
+    }
     await page.screenshot({ path: `${OUT}${entry.name}.png`, timeout: 8000 });
     await setMode('off');
     await page.waitForTimeout(150);
     const top = (list) => Object.entries(Object.groupBy(list, (x) => x)).sort((a, b) => b[1].length - a[1].length).slice(0, 4).map(([key, all]) => `${key} x${all.length}`);
-    results.push({ ...entry, texts: after.texts, weakBefore: before.weak.length, weakAfter: after.weak.length, bright: after.bright.length, longestTask: Math.max(0, ...tasks), weakNames: top(after.weak), brightNames: top(after.bright) });
+    results.push({ ...entry, texts: after.texts, weakBefore: before.weak.length, weakAfter: after.weak.length, bright: after.bright.length, work, weakNames: top(after.weak), brightNames: top(after.bright) });
   } catch (error) {
     results.push({ ...entry, error: error.message.split('\n')[0] });
   }
 }
 await writeFile(`${OUT}results.json`, JSON.stringify(results, null, 2));
-for (const r of results) console.log(r.error ? `${r.name}: ${r.error}` : `${r.group}/${r.name} texts ${r.texts} weak ${r.weakBefore}>${r.weakAfter} bright ${r.bright} task ${r.longestTask}ms | ${r.weakNames.join(', ')} | ${r.brightNames.join(', ')}`);
+for (const r of results) console.log(r.error ? `${r.name}: ${r.error}` : `${r.group}/${r.name} texts ${r.texts} weak ${r.weakBefore}>${r.weakAfter} bright ${r.bright} work ${r.work}ms | ${r.weakNames.join(', ')} | ${r.brightNames.join(', ')}`);
 await context.close();

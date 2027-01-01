@@ -5,6 +5,6 @@ body{margin:0;padding:24px;background:var(--paper);color:var(--ink);font:16px sa
 .button{background:var(--brand);color:#fff;padding:8px;border:1px solid rgb(var(--line))}
 .card{background-color:var(--card);border:1px solid var(--missing,#ccc);padding:16px;margin:16px 0}
 .fade{background:var(--fade);padding:30px}.mixed{background:linear-gradient(90deg,var(--paper),#fde7e9);padding:30px}
-.muted{background:hsl(var(--h));padding:16px}.nest{color:#333;& b{color:#900}.in{background:#fafafa}}
+.later{--tone:#e6f4ea;background:var(--tone);background-repeat:no-repeat;border:0}.partly{background:linear-gradient(transparent,var(--paper));background-repeat:no-repeat;border:1px solid var(--paper);border-bottom:0;padding:16px}.muted{background:hsl(var(--h));padding:16px}.nest{color:#333;& b{color:#900}.in{background:#fafafa}}
 </style></head><body><p class="card">Card text <span class="button">One</span> <span class="alt"><span class="button">Two</span></span></p>
-<p class="fade">Gradient in a variable</p><p class="mixed">Variable in a gradient</p><p class="muted">Muted</p><div class="nest">Nested <b>rule</b> <span class="in">inside</span></div></body></html>
+<p class="fade">Gradient in a variable</p><p class="mixed">Variable in a gradient</p><p class="partly">Shorthand with a variable, partly overwritten</p><p class="muted">Muted</p><div class="nest">Nested <b>rule</b> <span class="in">inside</span></div></body></html>

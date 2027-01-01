@@ -18,23 +18,35 @@ interface SheetCache {
   keyframes: string[];
 }
 
+interface HiddenRule {
+  root: Document | ShadowRoot;
+  sheet: CSSStyleSheet;
+  selector: string;
+  properties: Set<string>;
+  values: Map<string, string> | null;
+}
+
 interface Scope {
   conditions: string[];
   layer: string;
   parent: string | null;
   base: string | null;
+  /** The sheet the rule is read from. */
+  sheet: CSSStyleSheet;
 }
 
 /** Variables are resolved on one element per rule, the first that matches without hover and the like. */
+const HAS_STATE = /:(hover|focus|active|visited|target|checked|disabled|enabled)/;
 const STATE = /::?(hover|focus-visible|focus-within|focus|active|visited|link|target|checked|disabled|enabled|before|after|placeholder|selection|marker|backdrop|-webkit-[-\w]+|-moz-[-\w]+|first-line|first-letter)\b(\([^)]*\))?/g;
 
-export function firstMatch(root: Document | ShadowRoot, selector: string): Element | null {
-  const fallback = root instanceof ShadowRoot ? root.host : root.documentElement;
+function findMatch(root: Document | ShadowRoot, selector: string): Element | null {
   const plain = selector.replace(STATE, '').trim();
   // Removing the state can leave an invalid selector such as `.a >`, which CSS.supports detects without an exception.
-  if (!plain || !CSS.supports(`selector(${plain})`)) return fallback;
-  return root.querySelector(plain) ?? fallback;
+  return plain && CSS.supports(`selector(${plain})`) ? root.querySelector(plain) : null;
 }
+
+const firstMatch = (root: Document | ShadowRoot, selector: string): Element | null =>
+  findMatch(root, selector) ?? (root instanceof ShadowRoot ? root.host : root.documentElement);
 
 /** Null if a variable has neither a value nor a fallback. */
 export function resolveVariables(text: string, element: Element | null): string | null {
@@ -56,12 +68,14 @@ export function declarationContext(
   images: Images,
   base: string | null,
   find: () => Element | null,
+  computed: DeclarationContext['computed'] = () => null,
 ): DeclarationContext {
   let element: Element | null | undefined;
   const lookUp = () => (element === undefined ? (element = find()) : element);
   return {
     theme,
     base,
+    computed,
     element: lookUp,
     resolve: (text) => resolveVariables(text, lookUp()),
     isBrightImage: (url, target) => images.isBrightBackground(url, target),
@@ -72,6 +86,8 @@ export function declarationContext(
 export class Sheets {
   private caches = new WeakMap<CSSStyleSheet, SheetCache>();
   private loaded = new Map<string, CSSStyleSheet | 'loading' | 'blocked'>();
+  /** Rules with text that Chrome does not give out, and what the page shows for them. */
+  private hidden = new Map<CSSStyleDeclaration, HiddenRule>();
   private anonymousLayers = new WeakMap<CSSRule, string>();
   private anonymousCount = 0;
 
@@ -88,6 +104,24 @@ export class Sheets {
   /** Forgets all converted rules, for example because the theme changed. */
   reset(): void {
     this.caches = new WeakMap();
+    this.hidden.clear();
+  }
+
+  get needsMeasuring(): boolean {
+    return [...this.hidden.values()].some(({ values, root, selector }) => values === null && findMatch(root, selector) !== null);
+  }
+
+  /** Must run while none of our own styles apply. Afterwards the sheets have to be written again. */
+  measureHidden(): void {
+    for (const rule of this.hidden.values()) {
+      if (rule.values) continue;
+      const pseudo = /::(before|after)\b/.exec(rule.selector)?.[0];
+      const element = findMatch(rule.root, rule.selector);
+      if (!element) continue;
+      const style = getComputedStyle(element, pseudo);
+      rule.values = new Map([...rule.properties].map((name) => [name, style.getPropertyValue(name)]));
+      this.caches.delete(rule.sheet);
+    }
   }
 
   retryBlocked(): void {
@@ -134,7 +168,7 @@ export class Sheets {
 
   private scopeOf(sheet: CSSStyleSheet): Scope {
     const media = sheet.media.mediaText;
-    return { conditions: media ? [`@media ${media}`] : [], layer: '', parent: null, base: sheet.href };
+    return { conditions: media ? [`@media ${media}`] : [], layer: '', parent: null, base: sheet.href, sheet };
   }
 
   private read(
@@ -146,6 +180,7 @@ export class Sheets {
   ): void {
     const readable = this.readable(sheet);
     if (!readable) return;
+    scope = { ...scope, sheet: readable };
     const previous = this.caches.get(readable);
     const cache: SheetCache = { rules: new Map(), layers: [], keyframes: [] };
     // Imported sheets apply before the rest of the file, so they have to come first here too.
@@ -155,7 +190,7 @@ export class Sheets {
       const layer = rule.layerName === null ? scope.layer : this.layerPath(scope.layer, rule.layerName, rule);
       if (layer) cache.layers.push(layer);
       const conditions = media ? [...scope.conditions, `@media ${media}`] : scope.conditions;
-      this.read(rule.styleSheet, root, theme, caches, { conditions, layer, parent: null, base: rule.styleSheet.href });
+      this.read(rule.styleSheet, root, theme, caches, { conditions, layer, parent: null, base: rule.styleSheet.href, sheet: rule.styleSheet });
     }
     for (const rule of readable.cssRules) {
       const known = previous?.rules.get(rule);
@@ -218,7 +253,16 @@ export class Sheets {
     theme: Theme,
     output: ConvertedRule[],
   ): void {
-    const context = declarationContext(theme, this.images, scope.base, () => firstMatch(root, selector));
+    const computed = (property: string): string | null => {
+      // Nobody hovers while we measure, so the value would belong to another rule.
+      if (HAS_STATE.test(selector)) return null;
+      const known = this.hidden.get(style);
+      if (known?.values) return known.values.get(property) || null;
+      if (known) known.properties.add(property);
+      else this.hidden.set(style, { root, sheet: scope.sheet, selector, properties: new Set([property]), values: null });
+      return null;
+    };
+    const context = declarationContext(theme, this.images, scope.base, () => firstMatch(root, selector), computed);
     const converted = convertDeclarations(style, context);
     if (converted) output.push({ ...converted, conditions: scope.conditions, selector, layer: scope.layer });
   }

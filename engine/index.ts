@@ -110,6 +110,20 @@ export function createEngine(host: Host): Engine {
   }
 
   function render(withSheets: boolean): void {
+    writeRoots(withSheets);
+    if (sheets.needsMeasuring) {
+      measureOriginal(() => sheets.measureHidden());
+      writeRoots(true);
+    }
+    const all = [...roots.values()].flatMap((root) => root.stubborn).filter((css) => css !== '').join('\n');
+    if (all !== stubborn) {
+      stubborn = all;
+      host.overrideStubborn(all && `@media screen{@layer daemmer.inline-important;${all}}`);
+    }
+    host.onStatus({ alreadyDark: false, blockedFiles: sheets.blockedFiles });
+  }
+
+  function writeRoots(withSheets: boolean): void {
     for (const [node, root] of roots) {
       if (node instanceof ShadowRoot && !node.host.isConnected) {
         roots.delete(node);
@@ -129,12 +143,6 @@ export function createEngine(host: Host): Engine {
       }
       place(root, text);
     }
-    const all = [...roots.values()].flatMap((root) => root.stubborn).filter((css) => css !== '').join('\n');
-    if (all !== stubborn) {
-      stubborn = all;
-      host.overrideStubborn(all && `@media screen{@layer daemmer.inline-important;${all}}`);
-    }
-    host.onStatus({ alreadyDark: false, blockedFiles: sheets.blockedFiles });
   }
 
   /** Runs `action` and applies its result without the page's color transitions playing. */
@@ -144,7 +152,6 @@ export function createEngine(host: Host): Engine {
     const nodes = new Set([document, ...roots.keys()]);
     for (const node of nodes) node.adoptedStyleSheets = [...node.adoptedStyleSheets, quiet];
     const settle = () => document.body?.offsetHeight;
-    settle();
     const result = action();
     settle();
     for (const node of nodes) node.adoptedStyleSheets = node.adoptedStyleSheets.filter((sheet) => sheet !== quiet);

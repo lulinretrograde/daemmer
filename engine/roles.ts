@@ -26,6 +26,11 @@ export const HAS_COLOR = /color|background|border|shadow|outline|fill|stroke|tex
 export interface DeclarationContext extends ValueContext {
   /** The first element the rule applies to. */
   element(): Element | null;
+  /**
+   * The page's own computed value, for rules whose text Chrome does not give out. That happens when
+   * a shorthand with a variable is partly overwritten in the same rule. Null if not known yet.
+   */
+  computed(property: string): string | null;
   /** Address that relative url() values belong to, if it differs from the page. */
   base: string | null;
   /** True if the background image is large and bright. May answer later and ask for a new pass. */
@@ -123,9 +128,14 @@ export function convertDeclarations(style: CSSStyleDeclaration, context: Declara
     const value = style.getPropertyValue(property);
     const important = style.getPropertyPriority(property) === 'important';
 
-    if (value === '') {
+    if (value === '' && !isShadow && property !== 'color-scheme') {
       const name = shorthandsFor(property).find((candidate) => style.getPropertyValue(candidate) !== '');
-      if (!name || doneShorthands.has(name)) continue;
+      if (!name) {
+        const known = context.computed(property);
+        if (known !== null) add(property, isImage ? convertImage(known, context) : convertColor(known, role!, context), important);
+        continue;
+      }
+      if (doneShorthands.has(name)) continue;
       doneShorthands.add(name);
       for (const [target, text] of convertShorthand(name, style.getPropertyValue(name), context)) add(target, text, important);
     } else if (property === 'color-scheme') add(property, 'dark', important);

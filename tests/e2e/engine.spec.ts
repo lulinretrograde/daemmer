@@ -58,6 +58,13 @@ test('follows a variable that the page changes', async ({ page, save }) => {
   await save({ mode: 'on' });
   await page.goto(address('variables.html'));
   await settled(page);
+  expect(await css(page, '.partly', 'background-image')).not.toContain('255, 255, 255)');
+  expect(await lightness(page, '.partly', 'border-top-color')).toBeLessThan(0.2);
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<p class="later">Added later</p>'));
+  await settled(page);
+  const green = await css(page, '.later', 'background-color');
+  expect(green).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await lightness(page, '.later')).toBeLessThan(0.2);
   const before = await css(page, '.button', 'background-color');
   await page.evaluate(() => document.documentElement.style.setProperty('--brand', '#d93025'));
   expect(await css(page, '.button', 'background-color')).not.toBe(before);
@@ -100,6 +107,13 @@ test('leaves dark pages alone unless asked, and notices a theme switch', async (
   await save({ mode: 'on', sites: { localhost: { enabled: true } } });
   await settled(page);
   expect(await css(page, 'body', 'background-color')).not.toBe('rgb(18, 18, 18)');
+});
+
+test('does not take the backdrop of a dialog for a dark page', async ({ page, save }) => {
+  await save({ mode: 'on' });
+  await page.goto(address('dialog-frame.html'));
+  await settled(page);
+  expect(await lightness(page, '.dialog')).toBeLessThan(0.2);
 });
 
 test('finds dark logos, bright backgrounds and gradient text', async ({ page, save }) => {
